@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -u
+
+ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
+. "$ROOT/checks/commit/validate.sh"
+
+msg_file=${1:?commit-msg 需要消息文件路径}
+subject=$(grep -v '^#' "$msg_file" | sed '/^$/d' | head -1)
+body=$(grep -v '^#' "$msg_file" | sed '/^$/d' | tail -n +2)
+check_commit_message "$subject" "$body"

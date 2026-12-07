@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      # v5 is the first major on the node24 runtime, so the runner no longer
+      # forces it up from node20 and logs a deprecation annotation.
+      - uses: actions/checkout@v5
+
+      # shellcheck ships with the runner image (0.9.0 on ubuntu-24.04). If the
+      # image ever drops it, the check step fails loudly rather than silently
+      # skipping.
+      - name: Check shell syntax and ShellCheck
+        run: |
+          sh -n module/*.sh module/sing-box/*.sh
+          bash -n module/build.sh
+          shellcheck module/*.sh module/sing-box/*.sh
+
+      - name: Compile Python
+        run: python3 -m py_compile tools/check.py tools/manifest.py tools/pack.py tools/agent_acceptance.py tests/lifecycle_test.py tests/host_tools_test.py
+
+      - name: Test repository rules
+        run: python3 tools/check.py --self-test
+
+      - name: Check repository tree rules
+        run: python3 tools/check.py
+
+      - name: Test acceptance collector
+        run: python3 tools/agent_acceptance.py --self-test
+
+      - name: Test host build and deploy tools
+        run: python3 tests/host_tools_test.py
+
+      - name: Build and inspect module ZIP
+        run: |
+          bash module/build.sh
+          archive=$(find module/dist -maxdepth 1 -name 'sb4ksu-*.zip' -print -quit)
+          test -n "$archive"
+          python3 tools/check.py --zip "$archive"
+
+      - name: Test lifecycle behavior
+        run: python3 tests/lifecycle_test.py
+
+  webui:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      # The image already provides Node 22.
+      - name: Install browser test dependencies
+        run: npm ci
+
+      # No --with-deps: the image carries the shared libraries Chromium needs.
+      # If a future image drops one, the suite fails here rather than silently
+      # skipping.
+      - name: Install Chromium
+        run: npx playwright install chromium
+
+      - name: Test WebUI behavior
+        id: browser
+        # The runner context is not available in job-level env, only here.
+        env:
+          PLAYWRIGHT_OUTPUT_DIR: ${{ runner.temp }}/webui-browser-evidence
+        run: npm run test:webui
+
+      # v6 is the first major on node24; it needs runner 2.327.1 or newer, which
+      # ubuntu-latest clears. Same reason as checkout: no deprecation annotation.
+      - name: Upload WebUI screenshots and browser logs
+        if: always() && steps.browser.outcome != ''
+        uses: actions/upload-artifact@v6
+        with:
+          name: webui-browser-evidence
+          path: ${{ runner.temp }}/webui-browser-evidence
+          if-no-files-found: warn

@@ -1,0 +1,6 @@
+id=sb4ksu
+name=sb4ksu
+version=0.1.0
+versionCode=1
+author=ee-fung
+description=TUN 透明代理核心，数据与配置在 /data/adb/sb4ksu

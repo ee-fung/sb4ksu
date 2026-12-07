@@ -1,0 +1,31 @@
+{
+  "mode_rule": {
+    "executable_suffix": ".sh",
+    "executable_mode": "0755",
+    "default_mode": "0644"
+  },
+  "files": {
+    "module.prop": "runtime",
+    "ctl.sh": "runtime",
+    "update.sh": "runtime",
+    "service.sh": "runtime",
+    "action.sh": "runtime",
+    "uninstall.sh": "runtime",
+    "sing-box/service.sh": "runtime",
+    "sing-box/watchdog.sh": "runtime",
+    "sing-box/update.sh": "runtime",
+    "sing-box/update-source.sh": "runtime",
+    "webroot/index.html": "runtime",
+    "webroot/app.js": "runtime",
+    "webroot/bridge.js": "runtime",
+    "webroot/home.js": "runtime",
+    "webroot/logs.js": "runtime",
+    "webroot/logcolor.js": "runtime",
+    "webroot/settings.js": "runtime",
+    "webroot/theme.css": "runtime",
+    "webroot/theme.js": "runtime",
+    "webroot/update.js": "runtime",
+    "webroot/webui.js": "runtime",
+    "customize.sh": "install-only"
+  }
+}

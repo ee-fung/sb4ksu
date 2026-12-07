@@ -1,0 +1,10 @@
+{
+  "name": "sb4ksu",
+  "private": true,
+  "scripts": {
+    "test:webui": "playwright test tests/webui.spec.mjs --reporter=line"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2"
+  }
+}

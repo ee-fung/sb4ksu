@@ -1,0 +1,14 @@
+#!/bin/sh
+set -u
+
+root=$(git rev-parse --show-toplevel) || exit 0
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
+
+if ! out=$(cd "$root" && bash checks/run.sh 2>&1); then
+    printf '%s\n' "$out" | grep -E '^(FAIL|!!|# total)' | head -20
+    printf 'pre-commit: 检查没过，提交被拒。完整输出：bash checks/run.sh\n'
+    exit 1
+fi
+
+printf 'pre-commit: %s\n' "$(printf '%s\n' "$out" | tail -1)"
+exit 0
