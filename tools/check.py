@@ -7,9 +7,12 @@ import json
 import re
 import stat
 import subprocess
+import sys
 import tempfile
 import zipfile
 from pathlib import Path
+
+sys.dont_write_bytecode = True
 
 import manifest
 

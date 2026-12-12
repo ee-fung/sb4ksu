@@ -5,6 +5,8 @@ import stat
 import sys
 import zipfile
 
+sys.dont_write_bytecode = True
+
 import manifest
 
 

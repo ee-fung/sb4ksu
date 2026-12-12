@@ -27,7 +27,7 @@ jobs:
           shellcheck module/*.sh module/sing-box/*.sh
 
       - name: Compile Python
-        run: python3 -m py_compile tools/check.py tools/manifest.py tools/pack.py tests/lifecycle_test.py tests/host_tools_test.py
+        run: PYTHONPYCACHEPREFIX="${RUNNER_TEMP:-/tmp}/sb4ksu-pycache" python3 -m py_compile tools/check.py tools/manifest.py tools/pack.py tests/lifecycle_test.py tests/host_tools_test.py
 
       - name: Test repository rules
         run: python3 tools/check.py --self-test
