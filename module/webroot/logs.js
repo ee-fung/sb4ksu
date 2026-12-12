@@ -16,7 +16,8 @@ const el = {
   notice: document.getElementById("logNotice"),
 };
 
-const ui = { busy: false, kind: "text", body: "读取中…", note: "" };
+// follow 只在进入子页时置位。读完并渲染后滚到最新一行，刷新按钮不动阅读位置。
+const ui = { busy: false, kind: "text", body: "读取中…", note: "", follow: false };
 
 function logView(result) {
   const body = result.out || result.err;
@@ -63,6 +64,10 @@ async function refreshLog() {
     if (left > 0) await new Promise((resolve) => setTimeout(resolve, left));
     ui.busy = false;
     render();
+    if (ui.follow) {
+      ui.follow = false;
+      el.body.scrollTop = el.body.scrollHeight;
+    }
   }
 }
 
@@ -70,6 +75,7 @@ el.back.addEventListener("click", () => go("home"));
 el.refresh.addEventListener("click", refreshLog);
 document.addEventListener("sb:view", (event) => {
   if (event.detail.id !== "logs") return;
+  ui.follow = true;
   refreshLog();
 });
 

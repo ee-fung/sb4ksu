@@ -83,6 +83,8 @@ const SAMPLE_SPANS = [
   { text: "warn=service stopped=1 startup=slow", color: "warn" },
   { text: "INFO", color: "info" },
 ];
+const LONG_LOG =
+  Array.from({ length: 400 }, (_, n) => `INFO[${n}] line ${n}`).join("\n") + "\n";
 const FAILURE_LOG = [
   "+0800 2026-03-04 10:20:30 INFO sing-box check: started",
   "+0800 2026-03-04 10:20:30 INFO router: loaded geosite database: 1283 codes",
@@ -1184,6 +1186,62 @@ test("reopening the log view reads the log again and shows what changed", async 
   await page.locator("#btnOpenLogs").click();
   await expect(page.locator("#logBody")).toContainText("core restarted");
   expect(await calls(page)).toEqual(["status", "startup-log", "status", "startup-log"]);
+});
+
+test("entering the log view shows the newest line every time", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const body = page.locator("#logBody");
+  const refresh = page.locator("#btnRefresh");
+  const scroll = () =>
+    body.evaluate((node) => ({
+      overflow: node.scrollHeight - node.clientHeight,
+      top: node.scrollTop,
+    }));
+  const expectBottom = async () => {
+    const box = await scroll();
+    expect(box.overflow, "日志比视口长才会滚").toBeGreaterThan(0);
+    expect(Math.abs(box.overflow - box.top)).toBeLessThanOrEqual(1);
+  };
+  const reenter = async () => {
+    await page.locator("#btnBack").click();
+    await expect(page.locator("#view-home")).toBeVisible();
+    await page.locator("#btnOpenLogs").click();
+    await expect(refresh).toBeDisabled();
+    await expect(refresh).toBeEnabled();
+  };
+
+  await openLogs(page, { log: LONG_LOG });
+  await expectBottom();
+
+  await body.evaluate((node) => {
+    node.scrollTop = 0;
+  });
+  await reenter();
+  await expectBottom();
+
+  // 刷新只重读，不动阅读位置。
+  await body.evaluate((node) => {
+    node.scrollTop = 0;
+  });
+  await refresh.click();
+  await expect(refresh).toBeDisabled();
+  await expect(refresh).toBeEnabled();
+  expect((await scroll()).top).toBe(0);
+});
+
+test("re-entering the log view mid-read still shows the newest line", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openPage(page, { log: LONG_LOG, delays: { "startup-log": 500 } });
+  await page.locator("#btnOpenLogs").click();
+  await page.locator("#btnBack").click();
+  await page.locator("#btnOpenLogs").click();
+  await expect(page.locator("#btnRefresh")).toBeEnabled();
+  const box = await page.locator("#logBody").evaluate((node) => ({
+    overflow: node.scrollHeight - node.clientHeight,
+    top: node.scrollTop,
+  }));
+  expect(box.overflow).toBeGreaterThan(0);
+  expect(Math.abs(box.overflow - box.top)).toBeLessThanOrEqual(1);
 });
 
 test("the home card opens the log view and its back link returns home", async ({ page }) => {
