@@ -2,7 +2,6 @@
 set -u
 
 ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
-export PYTHONDONTWRITEBYTECODE=1
 status=0 pass=0 fail=0 skip=0 errors=0
 shopt -s nullglob
 
