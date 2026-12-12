@@ -27,16 +27,13 @@ jobs:
           shellcheck module/*.sh module/sing-box/*.sh
 
       - name: Compile Python
-        run: python3 -m py_compile tools/check.py tools/manifest.py tools/pack.py tools/agent_acceptance.py tests/lifecycle_test.py tests/host_tools_test.py
+        run: python3 -m py_compile tools/check.py tools/manifest.py tools/pack.py tests/lifecycle_test.py tests/host_tools_test.py
 
       - name: Test repository rules
         run: python3 tools/check.py --self-test
 
       - name: Check repository tree rules
         run: python3 tools/check.py
-
-      - name: Test acceptance collector
-        run: python3 tools/agent_acceptance.py --self-test
 
       - name: Test host build and deploy tools
         run: python3 tests/host_tools_test.py
