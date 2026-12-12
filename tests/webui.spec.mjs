@@ -115,6 +115,7 @@ async function open(page, config = {}, url = PAGE_URL) {
   await page.addInitScript((scenario) => {
     let status = scenario.status || "state=stopped";
     let statusIndex = 0;
+    let logIndex = 0;
     // 更新 worker 的替身：磁盘版本 + 每个命令的状态序列，最后一次轮询后停在终态。
     const plan = scenario.update || {};
     const original = plan.version ?? "1.14.7";
@@ -188,9 +189,14 @@ async function open(page, config = {}, url = PAGE_URL) {
             }
             result = { code: scenario.statusCode || 0, out: status, err: "" };
           } else if (verb === "startup-log") {
+            // 每次读取取下一段，重进子页是否重读才可观察。
+            const body = scenario.logSequence
+              ? scenario.logSequence[Math.min(logIndex, scenario.logSequence.length - 1)]
+              : scenario.log;
+            logIndex += 1;
             result = {
               code: scenario.logCode || 0,
-              out: scenario.log || "",
+              out: body || "",
               err: scenario.logError || "",
             };
           } else if (verb.startsWith("update ")) {
@@ -1168,13 +1174,16 @@ test("log view never polls the log by itself", async ({ page }) => {
   expect(await calls(page)).toEqual(["status", "startup-log"]);
 });
 
-test("reopening the log view keeps the text it already read", async ({ page }) => {
-  await openLogs(page, { log: "sing-box started\n" });
+test("reopening the log view reads the log again and shows what changed", async ({ page }) => {
+  await openLogs(page, {
+    logSequence: ["sing-box started\n", "sing-box started\ncore restarted\n"],
+  });
+  await expect(page.locator("#logBody")).toContainText("sing-box started");
   await page.locator("#btnBack").click();
   await expect(page.locator("#view-home")).toBeVisible();
   await page.locator("#btnOpenLogs").click();
-  await expect(page.locator("#logBody")).toContainText("sing-box started");
-  expect(await calls(page)).toEqual(["status", "startup-log", "status"]);
+  await expect(page.locator("#logBody")).toContainText("core restarted");
+  expect(await calls(page)).toEqual(["status", "startup-log", "status", "startup-log"]);
 });
 
 test("the home card opens the log view and its back link returns home", async ({ page }) => {

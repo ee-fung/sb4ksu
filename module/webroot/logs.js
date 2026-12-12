@@ -16,7 +16,7 @@ const el = {
   notice: document.getElementById("logNotice"),
 };
 
-const ui = { busy: false, loaded: false, kind: "text", body: "读取中…", note: "" };
+const ui = { busy: false, kind: "text", body: "读取中…", note: "" };
 
 function logView(result) {
   const body = result.out || result.err;
@@ -69,8 +69,7 @@ async function refreshLog() {
 el.back.addEventListener("click", () => go("home"));
 el.refresh.addEventListener("click", refreshLog);
 document.addEventListener("sb:view", (event) => {
-  if (event.detail.id !== "logs" || ui.loaded) return;
-  ui.loaded = true;
+  if (event.detail.id !== "logs") return;
   refreshLog();
 });
 
